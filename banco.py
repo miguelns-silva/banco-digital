@@ -90,6 +90,26 @@ class Bancodigital:
         )
         self.cursor = self.conexao.cursor()
 
+    def cadastrar_cliente(self, cliente):
+        try:
+            self.cursor.execute(
+                "insert into clientes (nome, cpf, email, data_nascimento) VALUES (%s, %s, %s, %s)",
+                (cliente.nome, cliente.cpf, cliente.email, cliente.nascimento)
+            )
+            self.conexao.commit()
+            print("Cliente cadastrado com sucesso. Seja muito bem vindo!")
+        except psycopg2.errors.UniqueViolation as erro:
+            self.conexao.rollback()
+            if "cpf" in str(erro):
+                print("Erro: já existe um cliente cadastrado com esse CPF!")
+            elif "email" in str(erro):
+                print("Erro: esse email já está em uso, escolha outro!")
+            else:
+                print("Erro: dado duplicado no cadastro")
+
 if __name__ == "__main__":
     banco = Bancodigital()
     print("Conexão realizada com sucesso!")
+    
+    cliente_teste = Cliente("João Teste", "12345678901", "joao@teste.com", "2000-01-01")
+    banco.cadastrar_cliente(cliente_teste)
