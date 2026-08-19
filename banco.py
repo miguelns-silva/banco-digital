@@ -1,0 +1,95 @@
+from rich import print 
+from rich.panel import Panel 
+import hashlib
+import psycopg2
+import os 
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class Cliente:
+    def __init__(self, nome, cpf, email, nascimento):
+        self.nome = nome 
+        self.cpf = cpf
+        self.email = email
+        self.nascimento = nascimento
+
+    def __str__(self):
+        return f"Nome: {self.nome} | CPF: {self.cpf} | Email: {self.email} | Nascimento: {self.nascimento}"
+
+    @property
+    def cpf(self):
+        return self.__cpf
+
+    @cpf.setter
+    def cpf(self, valor):
+        if len(valor) != 11:
+            raise ValueError("CPF deve ter dígitos!")
+        if not valor.isdigit():
+            raise ValueError("CPF deve conter apenas números!")
+        self.__cpf = valor 
+
+class Conta:
+    def __init__(self, id_cliente, numero_conta, saldo, senha, data_criacao):
+        self.numero_conta = numero_conta
+        self.saldo = saldo
+        self.senha = senha
+        self.data_criacao = data_criacao
+        self.id_cliente = id_cliente
+
+    @property
+    def senha(self):
+        return self.__senha_hash
+    
+    @senha.setter
+    def senha(self, valor):
+        self.__senha_hash = hashlib.sha256(valor.encode()).hexdigest()
+
+    def validar_senha(self, senha):
+        hash_digitada = hashlib.sha256(senha.encode()).hexdigest()
+        return hash_digitada == self.__senha_hash
+
+    @property
+    def saldo(self):
+        return self.__saldo 
+
+    @saldo.setter
+    def saldo(self, valor):
+        if not isinstance(valor, (int, float)):
+            raise TypeError("O saldo da conta deve ser um número")
+        if valor < 0:
+            raise ValueError("O saldo da conta não pode ser negativo")
+        self.__saldo = valor
+
+class Transacoes:
+    def __init__(self, id_conta, tipo, valor, data_transacao):
+        self.id_conta = id_conta
+        self.tipo = tipo
+        self.valor = valor
+        self.data_transacao = data_transacao
+
+    @property
+    def valor(self):
+        return self.__valor
+
+    @valor.setter
+    def valor(self, valor):
+        if not isinstance(valor, (int, float)):
+            raise TypeError("O saldo da conta deve ser um número")
+        if valor < 0:
+            raise ValueError("O valor não pode ser negativo")
+        self.__valor = valor 
+
+class Bancodigital:
+    def __init__(self):
+        self.conexao = psycopg2.connect(
+            host=os.getenv("DB_HOST"),
+            database=os.getenv("DB_NAME"),
+            user=os.getenv("DB_USER"),
+            password=os.getenv("DB_PASSWORD")
+        )
+        self.cursor = self.conexao.cursor()
+
+if __name__ == "__main__":
+    banco = Bancodigital()
+    print("Conexão realizada com sucesso!")
