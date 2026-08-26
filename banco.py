@@ -4,6 +4,8 @@ import hashlib
 import psycopg2
 import os 
 from dotenv import load_dotenv
+import random
+from datetime import date
 
 load_dotenv()
 
@@ -107,9 +109,46 @@ class Bancodigital:
             else:
                 print("Erro: dado duplicado no cadastro")
 
+    def criar_conta(self):
+        id_cliente = int(input("Digite o ID do cliente: "))
+
+        tentativas = 3
+        senha = None
+        while tentativas > 0:
+            senha = input("Crie uma senha para a conta: ").strip()
+            confirma_senha = input("Confirme a senha: ").strip()
+
+            if senha == confirma_senha:
+                break
+
+            tentativas -= 1
+            print(f"As senhas não coincidem! Tentativas restantes: {tentativas}")
+
+        if senha != confirma_senha:
+            print("Número máximo de tentativas excedido. Operação cancelada.")
+            return
+
+
+        while True:
+            numero_conta = str(random.randint(10000, 99999))
+            self.cursor.execute("select * from contas where numero_conta = %s", (numero_conta,))
+            if not self.cursor.fetchone():
+                break
+
+        try:
+            c = Conta(id_cliente, numero_conta, 0, senha, date.today())
+            self.cursor.execute(
+                "insert into contas (id_cliente, numero_conta, saldo, senha_hash, data_criacao) values (%s, %s, %s, %s, %s)",
+                (c.id_cliente, c.numero_conta, c.saldo, c.senha, c.data_criacao)
+            )
+            self.conexao.commit()
+            print(f"Conta criada com sucesso! Número da conta: {numero_conta}")
+        except psycopg2.errors.UniqueViolation:
+            self.conexao.rollback()
+            print("Erro ao criar conta, tente novamente.")
+
 if __name__ == "__main__":
     banco = Bancodigital()
     print("Conexão realizada com sucesso!")
-    
-    cliente_teste = Cliente("João Teste", "12345678901", "joao@teste.com", "2000-01-01")
-    banco.cadastrar_cliente(cliente_teste)
+
+    banco.criar_conta()
