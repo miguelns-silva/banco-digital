@@ -147,8 +147,29 @@ class Bancodigital:
             self.conexao.rollback()
             print("Erro ao criar conta, tente novamente.")
 
+    def depositar(self):
+            numero_conta = (input("Digite o número da conta que deseja depositar: "))
+            self.cursor.execute("select id from contas where numero_conta = %s", (numero_conta,))
+            conta = self.cursor.fetchone()
+            if not conta:
+                print("Conta não encontrada!")
+                return
+
+            valor = float(input("Valor que deseja depositar: R$"))
+            if valor <= 0:
+                print("Valor inválido! Digite apenas números positivos!")
+                return
+
+            self.cursor.execute("update contas set saldo = saldo + %s where numero_conta = %s", (valor, numero_conta,))
+            self.cursor.execute(
+                "insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
+                (conta[0], "deposito", valor)
+            )
+            self.conexao.commit()
+            print("Saldo atualizado com sucesso!")
+
 if __name__ == "__main__":
     banco = Bancodigital()
     print("Conexão realizada com sucesso!")
 
-    banco.criar_conta()
+    banco.depositar()
