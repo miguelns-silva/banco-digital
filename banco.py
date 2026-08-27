@@ -184,7 +184,44 @@ class Bancodigital:
             self.conexao.commit()
             print("Saldo atualizado com sucesso!")
 
+    def sacar(self):
+        numero_conta = (input("Digite o número da conta que deseja sacar: "))
+        self.cursor.execute("select id, saldo, senha_hash from contas where numero_conta = %s", (numero_conta,))
+        conta = self.cursor.fetchone()
+        if not conta:
+            print("Conta não encontrada!")
+            return
+
+        tentativas = 3
+        senha = None
+
+        while tentativas > 0:
+            senha = input("Digite a senha da sua conta: ")
+            senha_hash = hashlib.sha256(senha.encode()).hexdigest()
+            if senha_hash == conta[2]:
+                break
+            else:
+                tentativas -= 1
+                print(f"As senhas não coincidem! Tentativas restantes: {tentativas}")
+
+        if senha_hash != conta[2]:
+            print("Número máximo de tentativas excedido. Operação cancelada.")
+            return
+
+        valor_saque = float(input("Valor que deseja sacar: R$"))
+        if valor_saque <= 0 or valor_saque > conta[1]:
+            print("Saque negado! O valor deve ser um número positivo e menor que o saldo atual que há em sua conta!")
+            return
+
+        self.cursor.execute("update contas set saldo = saldo - %s where numero_conta = %s", (valor_saque, numero_conta,))
+        self.cursor.execute(
+            "insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
+            (conta[0], "saque", valor_saque)
+        )
+        self.conexao.commit()
+        print("Saldo atualizado com sucesso!")
+
 if __name__ == "__main__":
     banco = Bancodigital()
     print("Conexão realizada com sucesso!")
-    banco.criar_conta()
+    banco.sacar()
