@@ -77,7 +77,7 @@ class Transacoes:
     @valor.setter
     def valor(self, valor):
         if not isinstance(valor, (int, float)):
-            raise TypeError("O saldo da conta deve ser um número")
+            raise TypeError("O valor da transação deve ser um número")
         if valor < 0:
             raise ValueError("O valor não pode ser negativo")
         self.__valor = valor 
@@ -110,8 +110,24 @@ class Bancodigital:
                 print("Erro: dado duplicado no cadastro")
 
     def criar_conta(self):
-        id_cliente = int(input("Digite o ID do cliente: "))
+        while True:
+            cpf = input("Digite o CPF do cliente: ")
+            if len(cpf) != 11 or not cpf.isdigit():
+                print("Digite os 11 números do seu CPF, apenas!")
+                continue
+            self.cursor.execute("select id from clientes where cpf = %s", (cpf,))
+            cliente = self.cursor.fetchone()
+            if not cliente:
+                print("Cliente não encontrado!")
+                continue
+            id_cliente = cliente[0]
+            break
 
+        self.cursor.execute("select * from contas where id_cliente = %s", (id_cliente,))
+        if self.cursor.fetchone():
+            print("Esse cliente já possui uma conta!")
+            return
+        
         tentativas = 3
         senha = None
         while tentativas > 0:
@@ -171,5 +187,4 @@ class Bancodigital:
 if __name__ == "__main__":
     banco = Bancodigital()
     print("Conexão realizada com sucesso!")
-
-    banco.depositar()
+    banco.criar_conta()
