@@ -179,13 +179,13 @@ class Bancodigital:
             self.cursor.execute("update contas set saldo = saldo + %s where numero_conta = %s", (valor, numero_conta,))
             self.cursor.execute(
                 "insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
-                (conta[0], "deposito", valor)
+                (conta[0], "Deposito", valor)
             )
             self.conexao.commit()
             print("Saldo atualizado com sucesso!")
 
     def sacar(self):
-        numero_conta = (input("Digite o número da conta que deseja sacar: "))
+        numero_conta = input("Digite o número da conta que deseja sacar: ")
         self.cursor.execute("select id, saldo, senha_hash from contas where numero_conta = %s", (numero_conta,))
         conta = self.cursor.fetchone()
         if not conta:
@@ -216,12 +216,28 @@ class Bancodigital:
         self.cursor.execute("update contas set saldo = saldo - %s where numero_conta = %s", (valor_saque, numero_conta,))
         self.cursor.execute(
             "insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
-            (conta[0], "saque", valor_saque)
+            (conta[0], "Saque", valor_saque)
         )
         self.conexao.commit()
         print("Saldo atualizado com sucesso!")
 
+    def consultar_extrato(self):
+        numero_conta = input("Digite o número da conta que deseja consultar: ")
+        self.cursor.execute("select id from contas where numero_conta = %s", (numero_conta,))
+        conta = self.cursor.fetchone()
+        if not conta:
+            print("Conta não encontrada!")
+            return
+
+        id_conta = conta[0]
+        
+        self.cursor.execute("select * from transacoes where id_conta = %s", (id_conta,))
+        extrato = self.cursor.fetchall()
+        for e in extrato:
+            print(f"Tipo: {e[2]} | Valor: R${e[3]:.2f} | Data: {e[4]}")      
+
+
 if __name__ == "__main__":
     banco = Bancodigital()
     print("Conexão realizada com sucesso!")
-    banco.sacar()
+    banco.consultar_extrato()
