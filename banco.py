@@ -58,7 +58,7 @@ class Conta:
 
     @saldo.setter
     def saldo(self, valor):
-        if not isinstance(valor, (int, float)):
+        if not isinstance(valor, Decimal):
             raise TypeError("O saldo da conta deve ser um número")
         if valor < 0:
             raise ValueError("O saldo da conta não pode ser negativo")
@@ -77,7 +77,7 @@ class Transacoes:
 
     @valor.setter
     def valor(self, valor):
-        if not isinstance(valor, (int, float)):
+        if not isinstance(valor, Decimal):
             raise TypeError("O valor da transação deve ser um número")
         if valor < 0:
             raise ValueError("O valor não pode ser negativo")
@@ -153,7 +153,7 @@ class Bancodigital:
                 break
 
         try:
-            c = Conta(id_cliente, numero_conta, 0, senha, date.today())
+            c = Conta(id_cliente, numero_conta, Decimal(0), senha, date.today())
             self.cursor.execute(
                 "insert into contas (id_cliente, numero_conta, saldo, senha_hash, data_criacao) values (%s, %s, %s, %s, %s)",
                 (c.id_cliente, c.numero_conta, c.saldo, c.senha, c.data_criacao)
@@ -172,7 +172,7 @@ class Bancodigital:
                 print("Conta não encontrada!")
                 return
 
-            valor = float(input("Valor que deseja depositar: R$"))
+            valor = Decimal(input("Valor que deseja depositar: R$"))
             if valor <= 0:
                 print("Valor inválido! Digite apenas números positivos!")
                 return
@@ -209,7 +209,7 @@ class Bancodigital:
             print("Número máximo de tentativas excedido. Operação cancelada.")
             return
 
-        valor_saque = float(input("Valor que deseja sacar: R$"))
+        valor_saque = Decimal(input("Valor que deseja sacar: R$"))
         if valor_saque <= 0 or valor_saque > conta[1]:
             print("Saque negado! O valor deve ser um número positivo e menor que o saldo atual que há em sua conta!")
             return
