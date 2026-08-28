@@ -236,8 +236,17 @@ class Bancodigital:
         for e in extrato:
             print(f"Tipo: {e[2]} | Valor: R${e[3]:.2f} | Data: {e[4]}")      
 
+    def consultar_saldo(self):
+        numero_conta = input("Digite o número da conta que deseja consultar o saldo: ")
+        self.cursor.execute("select saldo from contas where numero_conta = %s", (numero_conta,))
+        conta = self.cursor.fetchone()
+        if not conta:
+            print("Conta não encontrada")
+            return
+
+        print(f"Saldo da conta {numero_conta}: R${conta[0]:.2f}")
 
 if __name__ == "__main__":
     banco = Bancodigital()
     print("Conexão realizada com sucesso!")
-    banco.consultar_extrato()
+    banco.consultar_saldo()
