@@ -6,6 +6,7 @@ import os
 from dotenv import load_dotenv
 import random
 from datetime import date
+from decimal import Decimal
 
 load_dotenv()
 
@@ -246,7 +247,65 @@ class Bancodigital:
 
         print(f"Saldo da conta {numero_conta}: R${conta[0]:.2f}")
 
+    def transferir(self):
+        conta_origem = input("Digite o número da sua conta: ")
+        self.cursor.execute("select * from contas where numero_conta = %s", (conta_origem,))
+        conta = self.cursor.fetchone()
+        if not conta:
+            print("Conta não encontrada!")
+            return
+
+        tentativas = 3
+        senha = None
+        
+        while tentativas > 0:
+            senha = input("Digite a senha da sua conta: ")
+            senha_hash = hashlib.sha256(senha.encode()).hexdigest()
+            if senha_hash == conta[4]:
+                break
+            else:
+                tentativas -= 1
+                print(f"As senhas não coincidem! Tentativas restantes: {tentativas}")
+        
+        if senha_hash != conta[4]:
+            print("Número máximo de tentativas excedido. Operação cancelada.")
+            return
+
+        conta_destino = input("Número da conta que deseja transferir: ")
+        self.cursor.execute("""select clientes.nome, contas.id, contas.saldo
+                            from contas
+                            join clientes on contas.id_cliente = clientes.id
+                            where contas.numero_conta = %s""", (conta_destino,))
+        destino = self.cursor.fetchone()
+        if not destino:
+            print("Conta destino não encontrada!")
+            return
+
+        resp = input(f"Deseja fazer uma transferência para {destino[0]}? [S/N]").upper().strip()
+        if not resp or resp[0] == "N":
+            print("Operação cancelada!")
+            return
+
+        if resp[0] == "S":
+            valor = Decimal(input("Valor que deseja transferir: R$"))
+            if valor <= 0:
+                print("Valor inválido! Digite apenas números positivos!")
+                return
+            if valor > conta[3]:
+                print("Saldo insuficiente!")
+                return
+
+            self.cursor.execute("update contas set saldo = saldo + %s where numero_conta = %s", (valor, conta_destino))
+            self.cursor.execute("update contas set saldo = saldo - %s where numero_conta = %s", (valor, conta_origem))
+            self.cursor.execute("insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
+                                (conta[0], "transferencia_enviada", valor))
+            self.cursor.execute("insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
+                                (destino[1], "transferencia_recebida", valor))
+            self.conexao.commit()
+            print("Transferência realizada com sucesso!")
+
+
 if __name__ == "__main__":
     banco = Bancodigital()
     print("Conexão realizada com sucesso!")
-    banco.consultar_saldo()
+    banco.transferir()
