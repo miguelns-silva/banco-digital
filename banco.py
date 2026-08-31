@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 import random
 from datetime import date
 from decimal import Decimal
+import decimal
 
 load_dotenv()
 
@@ -172,7 +173,11 @@ class Bancodigital:
                 print("Conta não encontrada!")
                 return
 
-            valor = Decimal(input("Valor que deseja depositar: R$"))
+            try:
+                valor = Decimal(input("Valor que deseja depositar: R$"))
+            except decimal.InvalidOperation:
+                print("Valor inválido! Digite apenas números.")
+                return
             if valor <= 0:
                 print("Valor inválido! Digite apenas números positivos!")
                 return
@@ -209,7 +214,11 @@ class Bancodigital:
             print("Número máximo de tentativas excedido. Operação cancelada.")
             return
 
-        valor_saque = Decimal(input("Valor que deseja sacar: R$"))
+        try:
+            valor_saque = Decimal(input("Valor que deseja sacar: R$"))
+        except decimal.InvalidOperation:
+            print("Valor inválido! Digite apenas números.")
+            return
         if valor_saque <= 0 or valor_saque > conta[1]:
             print("Saque negado! O valor deve ser um número positivo e menor que o saldo atual que há em sua conta!")
             return
@@ -287,22 +296,29 @@ class Bancodigital:
             return
 
         if resp[0] == "S":
-            valor = Decimal(input("Valor que deseja transferir: R$"))
+            try:
+                valor = Decimal(input("Valor que deseja transferir: R$"))
+            except decimal.InvalidOperation:
+                print("Valor inválido! Digite apenas números.")
+                return
             if valor <= 0:
                 print("Valor inválido! Digite apenas números positivos!")
                 return
             if valor > conta[3]:
                 print("Saldo insuficiente!")
                 return
-
-            self.cursor.execute("update contas set saldo = saldo + %s where numero_conta = %s", (valor, conta_destino))
-            self.cursor.execute("update contas set saldo = saldo - %s where numero_conta = %s", (valor, conta_origem))
-            self.cursor.execute("insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
-                                (conta[0], "transferencia_enviada", valor))
-            self.cursor.execute("insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
-                                (destino[1], "transferencia_recebida", valor))
-            self.conexao.commit()
-            print("Transferência realizada com sucesso!")
+            try:
+                self.cursor.execute("update contas set saldo = saldo + %s where numero_conta = %s", (valor, conta_destino))
+                self.cursor.execute("update contas set saldo = saldo - %s where numero_conta = %s", (valor, conta_origem))
+                self.cursor.execute("insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
+                                    (conta[0], "transferencia_enviada", valor))
+                self.cursor.execute("insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
+                                    (destino[1], "transferencia_recebida", valor))
+                self.conexao.commit()
+                print("Transferência realizada com sucesso!")
+            except Exception:
+                self.conexao.rollback()
+                print("Erro na transferência. Operação cancelada!")
 
 
 if __name__ == "__main__":
