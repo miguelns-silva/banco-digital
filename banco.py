@@ -209,8 +209,8 @@ class Bancodigital:
             self.conexao.commit()
             print("Saldo atualizado com sucesso!")
 
-    def sacar(self):
-        numero_conta = input("Digite o número da conta que deseja sacar: ")
+    def sacar(self, resultado):
+        numero_conta = resultado[3]
         self.cursor.execute("select id, saldo, senha_hash from contas where numero_conta = %s", (numero_conta,))
         conta = self.cursor.fetchone()
         if not conta:
@@ -221,7 +221,7 @@ class Bancodigital:
         senha = None
 
         while tentativas > 0:
-            senha = input("Digite a senha da sua conta: ")
+            senha = input("Para confirmar a operação, digite novamente sua senha: ")
             senha_hash = hashlib.sha256(senha.encode()).hexdigest()
             if senha_hash == conta[2]:
                 break
@@ -250,8 +250,8 @@ class Bancodigital:
         self.conexao.commit()
         print("Saldo atualizado com sucesso!")
 
-    def consultar_extrato(self):
-        numero_conta = input("Digite o número da conta que deseja consultar: ")
+    def consultar_extrato(self, resultado):
+        numero_conta = resultado[3]
         self.cursor.execute("select id from contas where numero_conta = %s", (numero_conta,))
         conta = self.cursor.fetchone()
         if not conta:
@@ -265,8 +265,8 @@ class Bancodigital:
         for e in extrato:
             print(f"Tipo: {e[2]} | Valor: R${e[3]:.2f} | Data: {e[4]}")      
 
-    def consultar_saldo(self):
-        numero_conta = input("Digite o número da conta que deseja consultar o saldo: ")
+    def consultar_saldo(self, resultado):
+        numero_conta = resultado[3]
         self.cursor.execute("select saldo from contas where numero_conta = %s", (numero_conta,))
         conta = self.cursor.fetchone()
         if not conta:
@@ -275,8 +275,8 @@ class Bancodigital:
 
         print(f"Saldo da conta {numero_conta}: R${conta[0]:.2f}")
 
-    def transferir(self):
-        conta_origem = input("Digite o número da sua conta: ")
+    def transferir(self, resultado):
+        conta_origem = resultado[3]
         self.cursor.execute("select * from contas where numero_conta = %s", (conta_origem,))
         conta = self.cursor.fetchone()
         if not conta:
@@ -287,7 +287,7 @@ class Bancodigital:
         senha = None
         
         while tentativas > 0:
-            senha = input("Digite a senha da sua conta: ")
+            senha = input("Para confirmar a operação, digite novamente sua senha: ")
             senha_hash = hashlib.sha256(senha.encode()).hexdigest()
             if senha_hash == conta[4]:
                 break
@@ -314,13 +314,14 @@ class Bancodigital:
             return
 
         resp = input(f"Deseja fazer uma transferência para {destino[0]}? [S/N]").upper().strip()
-        if resp[0] == "N":
+        if not resp or resp[0] == "N":
             print("Operação cancelada!")
             return
 
         if resp[0] != "S":
             print("Opção inválida! Digite S ou N.")
             return
+
     
         try:
             valor = Decimal(input("Valor que deseja transferir: R$"))
@@ -436,15 +437,15 @@ Conta: {resultado[3]}
 
             match esc:
                 case 1:
-                    self.consultar_saldo()
+                    self.consultar_saldo(resultado)
                 case 2:
-                    self.consultar_extrato()
+                    self.consultar_extrato(resultado)
                 case 3:
-                    self.depositar()
+                    self.depositar(resultado)
                 case 4:
-                    self.sacar()
+                    self.sacar(resultado)
                 case 5:
-                    self.transferir()
+                    self.transferir(resultado)
                 case 6:
                     print("Saindo da conta...")
                     time.sleep(2)
