@@ -94,7 +94,18 @@ class Bancodigital:
         )
         self.cursor = self.conexao.cursor()
 
-    def cadastrar_cliente(self, cliente):
+    def cadastrar_cliente(self):
+        nome = input("Digite seu nome completo: ").strip()
+        cpf = input("Digite seu CPF (apenas números): ").strip()
+        email = input("Digite seu email: ").strip()
+        nascimento = input("Digite sua data de nascimento (AAAA-MM-DD): ").strip()
+
+        try: 
+            cliente = Cliente(nome, cpf, email, nascimento)
+        except ValueError as erro:
+            print(f"Erro: {erro}")
+            return
+        
         try:
             self.cursor.execute(
                 "insert into clientes (nome, cpf, email, data_nascimento) VALUES (%s, %s, %s, %s)",
@@ -185,7 +196,7 @@ class Bancodigital:
             self.cursor.execute("update contas set saldo = saldo + %s where numero_conta = %s", (valor, numero_conta,))
             self.cursor.execute(
                 "insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
-                (conta[0], "Deposito", valor)
+                (conta[0], "deposito", valor)
             )
             self.conexao.commit()
             print("Saldo atualizado com sucesso!")
@@ -226,7 +237,7 @@ class Bancodigital:
         self.cursor.execute("update contas set saldo = saldo - %s where numero_conta = %s", (valor_saque, numero_conta,))
         self.cursor.execute(
             "insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
-            (conta[0], "Saque", valor_saque)
+            (conta[0], "saque", valor_saque)
         )
         self.conexao.commit()
         print("Saldo atualizado com sucesso!")
@@ -290,38 +301,87 @@ class Bancodigital:
             print("Conta destino não encontrada!")
             return
 
+        if conta_origem == conta_destino:
+            print("Não é possível transferir para a própia conta!")
+            return
+
         resp = input(f"Deseja fazer uma transferência para {destino[0]}? [S/N]").upper().strip()
-        if not resp or resp[0] == "N":
+        if resp[0] == "N":
             print("Operação cancelada!")
             return
 
-        if resp[0] == "S":
-            try:
-                valor = Decimal(input("Valor que deseja transferir: R$"))
-            except decimal.InvalidOperation:
-                print("Valor inválido! Digite apenas números.")
-                return
-            if valor <= 0:
-                print("Valor inválido! Digite apenas números positivos!")
-                return
-            if valor > conta[3]:
-                print("Saldo insuficiente!")
-                return
-            try:
-                self.cursor.execute("update contas set saldo = saldo + %s where numero_conta = %s", (valor, conta_destino))
-                self.cursor.execute("update contas set saldo = saldo - %s where numero_conta = %s", (valor, conta_origem))
-                self.cursor.execute("insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
-                                    (conta[0], "transferencia_enviada", valor))
-                self.cursor.execute("insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
-                                    (destino[1], "transferencia_recebida", valor))
-                self.conexao.commit()
-                print("Transferência realizada com sucesso!")
-            except Exception:
-                self.conexao.rollback()
-                print("Erro na transferência. Operação cancelada!")
+        if resp[0] != "S":
+            print("Opção inválida! Digite S ou N.")
+            return
+    
+        try:
+            valor = Decimal(input("Valor que deseja transferir: R$"))
+        except decimal.InvalidOperation:
+            print("Valor inválido! Digite apenas números.")
+            return
+        if valor <= 0:
+            print("Valor inválido! Digite apenas números positivos!")
+            return
+        if valor > conta[3]:
+            print("Saldo insuficiente!")
+            return
+        try:
+            self.cursor.execute("update contas set saldo = saldo + %s where numero_conta = %s", (valor, conta_destino))
+            self.cursor.execute("update contas set saldo = saldo - %s where numero_conta = %s", (valor, conta_origem))
+            self.cursor.execute("insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
+                                (conta[0], "transferencia_enviada", valor))
+            self.cursor.execute("insert into transacoes (id_conta, tipo, valor) values (%s, %s, %s)",
+                                (destino[1], "transferencia_recebida", valor))
+            self.conexao.commit()
+            print("Transferência realizada com sucesso!")
+        except Exception:
+            self.conexao.rollback()
+            print("Erro na transferência. Operação cancelada!")
 
+    def menu(self):
+        while True:
+            conteudo = ''
+            conteudo += f"""1. Cadastrar cliente
+2. Cria conta
+3. Depositar
+4. Sacar
+5. Consultar extrato
+6. Consultar saldo
+7. Transferir 
+8. Sair"""
+            panel = Panel(conteudo, title="Casa da Moeda Real")
+            print(panel)
+
+            try:
+                esc = int(input("Qual opção você deseja? "))
+            except ValueError:
+                print("Digite um número válido!")
+                continue
+
+            match esc:
+                case 1:
+                    self.cadastrar_cliente()
+                case 2:
+                    self.criar_conta()
+                case 3:
+                    self.depositar()
+                case 4:
+                    self.sacar()
+                case 5:
+                    self.consultar_extrato()
+                case 6:
+                    self.consultar_saldo()
+                case 7:
+                    self.transferir()
+                case 8:
+                    self.cursor.close()
+                    self.conexao.close()
+                    print("Obrigado por usar a Casa da Moeda Real! Até logo!")
+                    break
+                case _:
+                    print("Opção inválida!")
+                    continue
 
 if __name__ == "__main__":
     banco = Bancodigital()
-    print("Conexão realizada com sucesso!")
-    banco.transferir()
+    banco.menu()
