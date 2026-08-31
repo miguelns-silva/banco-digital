@@ -5,7 +5,7 @@ import psycopg2
 import os 
 from dotenv import load_dotenv
 import random
-from datetime import date
+from datetime import date , datetime
 from decimal import Decimal
 import decimal
 
@@ -98,7 +98,14 @@ class Bancodigital:
         nome = input("Digite seu nome completo: ").strip()
         cpf = input("Digite seu CPF (apenas números): ").strip()
         email = input("Digite seu email: ").strip()
-        nascimento = input("Digite sua data de nascimento (AAAA-MM-DD): ").strip()
+        while True:
+            nascimento = input("Digite sua data de nascimento (AAAA-MM-DD): ").strip()
+
+            try: 
+                nascimento = datetime.strptime(nascimento, "Y%-%m-%d").date()
+                break
+            except ValueError:
+                print("Data inválida! Dite no formato ANO-MÊS-DIA.")
 
         try: 
             cliente = Cliente(nome, cpf, email, nascimento)
