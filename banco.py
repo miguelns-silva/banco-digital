@@ -8,6 +8,7 @@ import random
 from datetime import date , datetime
 from decimal import Decimal
 import decimal
+import time 
 
 load_dotenv()
 
@@ -345,17 +346,47 @@ class Bancodigital:
             self.conexao.rollback()
             print("Erro na transferência. Operação cancelada!")
 
-    def menu(self):
+
+    def login(self):
+        cpf = input("Informe seu CPF: ")
+        if len(cpf) != 11 or not cpf.isdigit():
+            print("Digite os 11 números do seu CPF, apenas!")
+            return
+        self.cursor.execute("""select clientes.nome, clientes.id, contas.id, contas.numero_conta, contas.senha_hash
+        from clientes
+        join contas on clientes.id = contas.id_cliente
+        where clientes.cpf = %s""" , (cpf,))
+        resultado = self.cursor.fetchone()
+        if not resultado:
+            print("Conta não encontrada!")
+            return
+
+        tentativas = 3
+        senha = None
+                
+        while tentativas > 0:
+            senha = input("Digite a senha da sua conta: ")
+            senha_hash = hashlib.sha256(senha.encode()).hexdigest()
+            if senha_hash == resultado[4]:
+                break
+            else:
+                tentativas -= 1
+                print(f"Senha incorreta! Tentativas restantes: {tentativas}")
+                
+        if senha_hash != resultado[4]:
+            print("Número máximo de tentativas excedido. Operação cancelada.")
+            return
+
+        self.menu(resultado)
+    
+    def tela_inicial(self):
         while True:
             conteudo = ''
-            conteudo += f"""1. Cadastrar cliente
-2. Cria conta
-3. Depositar
-4. Sacar
-5. Consultar extrato
-6. Consultar saldo
-7. Transferir 
-8. Sair"""
+            conteudo += """1. Cadastrar cliente
+2. Criar conta
+3. Entrar
+4. Sair"""
+
             panel = Panel(conteudo, title="Casa da Moeda Real")
             print(panel)
 
@@ -371,16 +402,8 @@ class Bancodigital:
                 case 2:
                     self.criar_conta()
                 case 3:
-                    self.depositar()
+                    self.login()
                 case 4:
-                    self.sacar()
-                case 5:
-                    self.consultar_extrato()
-                case 6:
-                    self.consultar_saldo()
-                case 7:
-                    self.transferir()
-                case 8:
                     self.cursor.close()
                     self.conexao.close()
                     print("Obrigado por usar a Casa da Moeda Real! Até logo!")
@@ -389,6 +412,47 @@ class Bancodigital:
                     print("Opção inválida!")
                     continue
 
+
+    def menu(self, resultado):
+        while True:
+            conteudo = ''
+            conteudo += f"""Bem vindo, {resultado[0]}
+Conta: {resultado[3]}
+
+1. Consultar saldo
+2. Consultar extrato
+3. Depositar
+4. Sacar
+5. Transferir
+6. Sair da conta"""
+            panel = Panel(conteudo, title="Casa da Moeda Real")
+            print(panel)
+
+            try:
+                esc = int(input("Qual opção você deseja? "))
+            except ValueError:
+                print("Digite um número válido!")
+                continue
+
+            match esc:
+                case 1:
+                    self.consultar_saldo()
+                case 2:
+                    self.consultar_extrato()
+                case 3:
+                    self.depositar()
+                case 4:
+                    self.sacar()
+                case 5:
+                    self.transferir()
+                case 6:
+                    print("Saindo da conta...")
+                    time.sleep(2)
+                    break
+                case _:
+                    print("Opção inválida!")
+                    continue
+
 if __name__ == "__main__":
     banco = Bancodigital()
-    banco.menu()
+    banco.tela_inicial()
