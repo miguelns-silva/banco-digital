@@ -103,7 +103,7 @@ class Bancodigital:
             nascimento = input("Digite sua data de nascimento (AAAA-MM-DD): ").strip()
 
             try: 
-                nascimento = datetime.strptime(nascimento, "Y%-%m-%d").date()
+                nascimento = datetime.strptime(nascimento, "%Y-%m-%d").date()
                 break
             except ValueError:
                 print("Data inválida! Dite no formato ANO-MÊS-DIA.")
@@ -184,8 +184,8 @@ class Bancodigital:
             self.conexao.rollback()
             print("Erro ao criar conta, tente novamente.")
 
-    def depositar(self):
-            numero_conta = (input("Digite o número da conta que deseja depositar: "))
+    def depositar(self, resultado):
+            numero_conta = resultado[3]
             self.cursor.execute("select id from contas where numero_conta = %s", (numero_conta,))
             conta = self.cursor.fetchone()
             if not conta:
