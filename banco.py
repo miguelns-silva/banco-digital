@@ -97,8 +97,14 @@ class Bancodigital:
 
     def cadastrar_cliente(self):
         nome = input("Digite seu nome completo: ").strip()
+        if not nome:
+            print("Nome não pode ficar vazio!")
+            return
         cpf = input("Digite seu CPF (apenas números): ").strip()
         email = input("Digite seu email: ").strip()
+        if not email or "@" not in email:
+            print("Digite um email válido!")
+            return
         while True:
             nascimento = input("Digite sua data de nascimento (AAAA-MM-DD): ").strip()
 
@@ -132,7 +138,11 @@ class Bancodigital:
 
     def criar_conta(self):
         while True:
-            cpf = input("Digite o CPF do cliente: ")
+            cpf = input("Digite o CPF do cliente (ou 0 para cancelar): ").strip()
+            if cpf == "0":
+                print("Operação cancelada.")
+                return
+            
             if len(cpf) != 11 or not cpf.isdigit():
                 print("Digite os 11 números do seu CPF, apenas!")
                 continue
@@ -251,14 +261,7 @@ class Bancodigital:
         print("Saldo atualizado com sucesso!")
 
     def consultar_extrato(self, resultado):
-        numero_conta = resultado[3]
-        self.cursor.execute("select id from contas where numero_conta = %s", (numero_conta,))
-        conta = self.cursor.fetchone()
-        if not conta:
-            print("Conta não encontrada!")
-            return
-
-        id_conta = conta[0]
+        id_conta = resultado[2]
         
         self.cursor.execute("select * from transacoes where id_conta = %s", (id_conta,))
         extrato = self.cursor.fetchall()
