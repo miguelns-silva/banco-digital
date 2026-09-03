@@ -19,6 +19,42 @@ class Cliente:
         self.email = email
         self.nascimento = nascimento
 
+    @staticmethod
+    def validar_cpf(cpf):
+        if len(cpf) != 11 or not cpf.isdigit():
+            return False
+        if len(set(cpf)) == 1:
+            return False
+
+        numeros = [int(numero) for numero in cpf]
+        soma = 0
+
+        for i in range(9):
+            soma += numeros[i] * (10 - i)
+
+        resto = soma % 11
+
+        if resto < 2:
+            primeiro_digito = 0
+        else: primeiro_digito = 11 - resto
+
+        if primeiro_digito != numeros[9]:
+            return False
+
+        soma = 0
+        for i in range(10):
+            soma += numeros[i] * (11 - i)
+        resto = soma % 11
+        if resto < 2:
+            segundo_digito = 0
+        else:
+            segundo_digito = 11 - resto
+
+        if segundo_digito != numeros[10]:
+            return False
+        
+        return True
+
     def __str__(self):
         return f"Nome: {self.nome} | CPF: {self.cpf} | Email: {self.email} | Nascimento: {self.nascimento}"
 
@@ -32,8 +68,10 @@ class Cliente:
             raise ValueError("CPF deve ter dígitos!")
         if not valor.isdigit():
             raise ValueError("CPF deve conter apenas números!")
-        self.__cpf = valor 
-
+        if not Cliente.validar_cpf(valor):
+            raise ValueError("CPF inválido!")
+        self.__cpf = valor
+        
 class Conta:
     def __init__(self, id_cliente, numero_conta, saldo, senha, data_criacao):
         self.numero_conta = numero_conta
