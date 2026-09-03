@@ -71,7 +71,7 @@ class Cliente:
         if not Cliente.validar_cpf(valor):
             raise ValueError("CPF inválido!")
         self.__cpf = valor
-        
+
 class Conta:
     def __init__(self, id_cliente, numero_conta, saldo, senha, data_criacao):
         self.numero_conta = numero_conta
@@ -203,6 +203,11 @@ class Bancodigital:
             senha = input("Crie uma senha para a conta: ").strip()
             confirma_senha = input("Confirme a senha: ").strip()
 
+            if not senha:
+                tentativas -= 1
+                print(f"A senha não pode ficar vazia! Tentativas restantes {tentativas}")
+                continue
+            
             if senha == confirma_senha:
                 break
 
