@@ -31,7 +31,7 @@ class Cliente:
 
         for i in range(9):
             soma += numeros[i] * (10 - i)
-
+ 
         resto = soma % 11
 
         if resto < 2:
@@ -199,6 +199,8 @@ class Bancodigital:
         
         tentativas = 3
         senha = None
+        sucesso = False
+
         while tentativas > 0:
             senha = input("Crie uma senha para a conta: ").strip()
             confirma_senha = input("Confirme a senha: ").strip()
@@ -207,14 +209,15 @@ class Bancodigital:
                 tentativas -= 1
                 print(f"A senha não pode ficar vazia! Tentativas restantes {tentativas}")
                 continue
-            
+
             if senha == confirma_senha:
+                sucesso = True
                 break
 
             tentativas -= 1
             print(f"As senhas não coincidem! Tentativas restantes: {tentativas}")
 
-        if senha != confirma_senha:
+        if not sucesso:
             print("Número máximo de tentativas excedido. Operação cancelada.")
             return
 
