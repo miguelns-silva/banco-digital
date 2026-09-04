@@ -144,13 +144,15 @@ class Bancodigital:
             print("Digite um email válido!")
             return
         while True:
-            nascimento = input("Digite sua data de nascimento (AAAA-MM-DD): ").strip()
-
+            nascimento = input("Digite sua data de nascimento (AAAA-MM-DD) ou 0 para cancelar: ").strip()
+            if nascimento == "0":
+                print("Operação cancelada!")
+                return
             try: 
                 nascimento = datetime.strptime(nascimento, "%Y-%m-%d").date()
                 break
             except ValueError:
-                print("Data inválida! Dite no formato ANO-MÊS-DIA.")
+                print("Data inválida! Digite no formato ANO-MÊS-DIA.")
 
         try: 
             cliente = Cliente(nome, cpf, email, nascimento)
@@ -359,7 +361,7 @@ class Bancodigital:
             return
 
         if conta_origem == conta_destino:
-            print("Não é possível transferir para a própia conta!")
+            print("Não é possível transferir para a própria conta!")
             return
 
         resp = input(f"Deseja fazer uma transferência para {destino[0]}? [S/N]").upper().strip()
